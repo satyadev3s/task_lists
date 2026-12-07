@@ -12,9 +12,16 @@ import {
 } from '../validators/auth.validator.js';
 import { ApiError } from '../utils/ApiError.js';
 
-const uploadDir = path.resolve(process.cwd(), 'uploads');
-if (!fs.existsSync(uploadDir)) {
-  fs.mkdirSync(uploadDir, { recursive: true });
+// Serverless platforms (Vercel) have a read-only project directory; /tmp is writable.
+const uploadDir = process.env.VERCEL
+  ? path.join('/tmp', 'uploads')
+  : path.resolve(process.cwd(), 'uploads');
+try {
+  if (!fs.existsSync(uploadDir)) {
+    fs.mkdirSync(uploadDir, { recursive: true });
+  }
+} catch (error) {
+  console.error('Could not create upload directory:', error.message);
 }
 
 const storage = multer.diskStorage({
