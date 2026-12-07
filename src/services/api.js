@@ -55,7 +55,18 @@ function processQueue(error, token = null) {
 }
 
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    const contentType = response.headers?.['content-type'] || '';
+    if (contentType.includes('text/html') && typeof response.data === 'string') {
+      return Promise.reject(
+        new Error(
+          `The API at ${API_BASE_URL} returned an HTML page instead of JSON. ` +
+            'VITE_API_URL is probably wrong or the backend is not deployed.'
+        )
+      );
+    }
+    return response;
+  },
   async (error) => {
     const originalRequest = error.config;
     const status = error.response?.status;
