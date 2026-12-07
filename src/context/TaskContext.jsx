@@ -79,7 +79,7 @@ export function TaskProvider({ children }) {
       const [tasksRes, notifRes] = await Promise.all([
         taskService.getTasks({ limit: 100 }),
         notificationService.getNotifications().catch(() => ({
-          notifications: USE_MOCK_FALLBACK ? INITIAL_NOTIFICATIONS : [],
+          notifications: [],
         })),
       ]);
       setTasks(tasksRes.tasks || []);

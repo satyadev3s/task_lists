@@ -1,0 +1,10 @@
+# Never upload local environment files (a localhost API URL here breaks the deployed site)
+.env
+.env.local
+.env.*.local
+backend/.env
+!.env.example
+
+# Local build output and archives
+dist
+task_management.zip

@@ -19,6 +19,7 @@ backend/uploads/
 backend/coverage/
 backend/.tmp-mongo*
 *.log
+*.zip
 
 # OS & Editor
 .DS_Store

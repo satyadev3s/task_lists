@@ -45,3 +45,30 @@ This guide walks through deploying the **TaskFlow** MERN application using:
    - `VITE_USE_MOCK=false`
 3. Deploy. `vercel.json` handles SPA route rewrites for `/dashboard`, `/plans/daily`, `/plans/weekly`, `/plans/monthly`, `/plans/yearly`, `/tasks`, `/calendar`, `/notifications`, and `/settings`.
 4. Ensure `CLIENT_URL` on Render matches your exact Vercel URL so CORS and `HttpOnly; Secure; SameSite=None` refresh cookies work across origins.
+
+---
+
+## 4. Troubleshooting: "Network Error" on the deployed site
+
+A **Network Error** (login or right after login) means the browser never got a
+response from the API. Check in this order:
+
+1. **Open DevTools → Network tab** on the deployed site and look at the failing
+   request's URL:
+   - `http://localhost:5000/...` → `VITE_API_URL` is missing in Vercel. Vite
+     inlines it **at build time**, so set it and **redeploy** (changing the env
+     var alone does nothing).
+   - `http://...onrender.com/...` from an `https://` site → mixed content is
+     blocked. Use `https://`.
+   - The correct URL but the request fails → continue below.
+2. **Vercel → Project → Settings → Environment Variables**
+   - `VITE_API_URL=https://<your-api>.onrender.com/api` (must end with `/api`)
+   - `VITE_USE_MOCK=false`
+3. **Backend is awake**: open `https://<your-api>.onrender.com/api/health`. On
+   Render's free tier the first request after idling can take 30-60 seconds.
+4. **CORS**: on Render set `CLIENT_URL` to the exact frontend origin, e.g.
+   `https://your-app.vercel.app` - with `https`, no trailing slash, and no
+   `www.` mismatch. A wrong value here also shows up as "Network Error".
+5. **MongoDB Atlas**: allow Render's IPs (or `0.0.0.0/0`) under Network Access,
+   otherwise the backend returns 500s after login.
+

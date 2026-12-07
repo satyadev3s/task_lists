@@ -7,14 +7,27 @@ const API_BASE_URL =
 
 export const USE_MOCK_FALLBACK = import.meta.env.VITE_USE_MOCK === 'true';
 
+if (
+  import.meta.env.PROD &&
+  /^(https?:\/\/)?(localhost|127\.0\.0\.1)/i.test(API_BASE_URL)
+) {
+  console.error(
+    `[TaskFlow] VITE_API_URL is "${API_BASE_URL}" in a production build. ` +
+      'API calls will fail from the deployed site. Set VITE_API_URL to your ' +
+      'deployed backend URL (e.g. https://your-api.onrender.com/api) and redeploy.'
+  );
+}
+
 const api = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 10000,
+  timeout: 30000,
   withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
   },
 });
+
+const REFRESH_TOKEN_KEY = 'taskflow_refresh_token';
 
 api.interceptors.request.use(
   (config) => {
@@ -68,11 +81,15 @@ api.interceptors.response.use(
       try {
         const refreshRes = await axios.post(
           `${API_BASE_URL}/auth/refresh-token`,
-          {},
+          { refreshToken: localStorage.getItem(REFRESH_TOKEN_KEY) || undefined },
           { withCredentials: true }
         );
         const newToken =
           refreshRes.data?.data?.accessToken || refreshRes.data?.data?.token;
+        const rotatedRefresh = refreshRes.data?.data?.refreshToken;
+        if (rotatedRefresh) {
+          localStorage.setItem(REFRESH_TOKEN_KEY, rotatedRefresh);
+        }
         if (newToken) {
           localStorage.setItem('taskflow_token', newToken);
           processQueue(null, newToken);
@@ -82,15 +99,32 @@ api.interceptors.response.use(
       } catch (refreshError) {
         processQueue(refreshError, null);
         localStorage.removeItem('taskflow_token');
+        localStorage.removeItem(REFRESH_TOKEN_KEY);
+        if (
+          typeof window !== 'undefined' &&
+          !window.location.pathname.startsWith('/login')
+        ) {
+          window.location.assign('/login');
+        }
       } finally {
         isRefreshing = false;
       }
     }
 
-    const message =
-      error.response?.data?.message ||
-      error.message ||
-      'An unexpected network error occurred.';
+    let message = error.response?.data?.message;
+    if (!message) {
+      if (error.code === 'ERR_NETWORK' || error.message === 'Network Error') {
+        message =
+          `Cannot reach the API at ${API_BASE_URL}. Check that the backend ` +
+          'is running, that VITE_API_URL is correct, and that CLIENT_URL on ' +
+          "the backend matches this site's origin.";
+      } else if (error.code === 'ECONNABORTED') {
+        message =
+          'The API took too long to respond. The server may be waking up - please try again.';
+      } else {
+        message = error.message || 'An unexpected network error occurred.';
+      }
+    }
     return Promise.reject(new Error(message));
   }
 );

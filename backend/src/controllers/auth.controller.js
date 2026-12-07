@@ -27,6 +27,7 @@ export const register = asyncHandler(async (req, res) => {
     user,
     accessToken,
     token: accessToken,
+    refreshToken,
     ...(verificationOtp ? { verificationOtp } : {}),
   });
 });
@@ -50,6 +51,7 @@ export const login = asyncHandler(async (req, res) => {
     user,
     accessToken,
     token: accessToken,
+    refreshToken,
   });
 });
 
@@ -62,6 +64,7 @@ export const refreshToken = asyncHandler(async (req, res) => {
     user,
     accessToken,
     token: accessToken,
+    refreshToken: nextRefresh,
   });
 });
 
